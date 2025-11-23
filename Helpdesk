@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Teacher Enoque — English Help Desk</title>
+  <style>
+    :root{--bg:#f6f7fb;--card:#ffffff;--accent:#1f6feb;--muted:#556;--radius:12px}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:var(--bg);color:#111}
+    .container{max-width:820px;margin:32px auto;padding:20px}
+    header{display:flex;gap:16px;align-items:center}
+    .logo{width:72px;height:72px;border-radius:12px;background:linear-gradient(135deg,#69f,#06f);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:22px;box-shadow:0 6px 18px rgba(20,20,60,.08)}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:6px 0 18px;color:var(--muted)}
+    .card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:0 6px 22px rgba(15,20,40,.06)}
+    label{display:block;margin-bottom:8px;font-weight:600}
+    textarea,input,select{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #e3e7ef;font-size:15px}
+    .row{display:flex;gap:12px;margin-top:12px}
+    button{background:var(--accent);color:#fff;border:none;padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+    button.secondary{background:#e9eefc;color:var(--accent)}
+    .response{margin-top:18px;padding:14px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfcff);border:1px solid #eef3ff}
+    .example{background:#f7fbff;padding:10px;border-radius:8px;margin-top:8px;border:1px dashed #e0ecff}
+    .practice{margin-top:10px;background:#fff9f2;border-left:4px solid #ffd28a;padding:10px;border-radius:6px}
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+    @media(max-width:640px){.row{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">E</div>
+      <div>
+        <h1>Teacher Enoque — English Help Desk</h1>
+        <p class="lead">Ask your question in English and get a clear answer with translation and a mini practice. Designed for students aged 9–16 and beginners.</p>
+      </div>
+    </header>
+
+    <main class="card" id="mainCard">
+      <label for="studentName">Student name (optional)</label>
+      <input id="studentName" placeholder="e.g. João" />
+
+      <label for="level">Level (optional)</label>
+      <select id="level">
+        <option value="">Select level (optional)</option>
+        <option>Beginner</option>
+        <option>Pre-intermediate</option>
+        <option>Intermediate</option>
+      </select>
+
+      <label for="question">Type your question in English</label>
+      <textarea id="question" rows="4" placeholder="e.g. How do I say 'estou apaixonado' in English?"></textarea>
+
+      <div class="row" style="margin-top:12px">
+        <button id="askBtn">Ask Teacher Enoque</button>
+        <button class="secondary" id="clearBtn">Clear</button>
+      </div>
+
+      <div id="responseArea" aria-live="polite"></div>
+    </main>
+
+    <footer>
+      <small>Share this page with your students — they can ask questions directly. Created by Teacher Enoque.</small>
+    </footer>
+  </div>
+
+  <script>
+    // Simple rule-based responder. Add more rules to adapt to your class.
+    const askBtn = document.getElementById('askBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const questionEl = document.getElementById('question');
+    const responseArea = document.getElementById('responseArea');
+    const studentNameEl = document.getElementById('studentName');
+    const levelEl = document.getElementById('level');
+
+    function makeGreeting(name){
+      if(name && name.trim()) return `Hi ${name.trim()}! Great question.`;
+      return `Great question!`;
+    }
+
+    function simpleTranslateToPortuguese(eng){
+      // very small helper for key phrases (not a full translator)
+      const map = {
+        "i'm in love":"eu estou apaixonado",
+        "i'm in love with you":"eu estou apaixonado por você",
+        "i have a crush on you":"eu tenho uma queda por você",
+        "i'm falling for you":"estou me apaixonando por você",
+        "as well":"também",
+        "never":"nunca",
+        "always":"sempre"
+      };
+      const key = eng.toLowerCase().trim();
+      return map[key] || '';
+    }
+
+    function respondTo(question, name, level){
+      const q = (question || '').toLowerCase();
+      let title = makeGreeting(name);
+      let body = '';
+      let examples = [];
+      let practice = '';
+
+      // Rule: asking "how do I say" or "how to say"
+      if(/how do i say|how to say|how can i say|how would i say/.test(q) || /what's the translation of|translate/.test(q)){
+        // try to capture quoted phrase
+        const quoted = question.match(/['"“](.*?)['"”]/);
+        const target = quoted ? quoted[1] : null;
+        if(target){
+          // special-case a few phrases
+          const special = simpleTranslateToPortuguese(target);
+          body = `${title}
+          
+Here is a natural way to say it in English:`;
+          examples.push({eng: target, pt: special || "tradução: (veja abaixo) " + (special || "—")});
+          if(!special){
+            // fallback: show direct suggestion
+            body += `\n\nSuggested phrase: **${target}**`;
+          }
+          practice = `Try: write a sentence using "${target}" and send it to your teacher.`;
+        } else {
+          // no quoted phrase - try to detect "estou apaixonado" in Portuguese in the question
+          if(/apaixonad|estou apaixonad|apaixonada|paixão/.test(q)){
+            body = `${title}
+
+**How to say "estou apaixonado" in English:**
+- ✅ **I’m in love.** — *Eu estou apaixonado.*
+- ✅ **I’m in love with you.** — *Eu estou apaixonado por você.*
+- ✅ **I have a crush on you.** — *Eu tenho uma queda por você.* (menos sério)
+- ✅ **I’m falling for you.** — *Estou me apaixonando por você.* (ainda acontecendo)
+
+`;
+            examples.push({eng:"I’m in love.", pt:"Eu estou apaixonado."});
+            examples.push({eng:"I’m in love with you.", pt:"Eu estou apaixonado por você."});
+            practice = `Mini practice: complete — "I’m in love ___ you." (What word fits?)`;
+          } else {
+            body = `${title}
+
+I couldn't find the exact phrase to translate. Try using quotes around the phrase you want translated, for example: "estou apaixonado".`;
+            practice = `Try again: write your phrase inside quotes like "estou apaixonado".`;
+          }
+        }
+      }
+      // Rule: asking about grammar words like "when to use as well"
+      else if(/when do i use|when to use|as well/.test(q) || /difference between/.test(q)){
+        if(/as well/.test(q)){
+          body = `${title}
+
+**"As well"** means **"também"** and usually appears **at the end of a sentence** in natural speech.
+
+**Examples:`;
+          examples.push({eng:"I want water as well.", pt:"Eu quero água também."});
+          examples.push({eng:"She plays the guitar as well.", pt:"Ela toca violão também."});
+          practice = `Mini practice: make a sentence using "as well".`;
+        } else {
+          body = `${title}
+
+I see you asked a grammar question. Here's a short, clear explanation.`;
+          practice = `Mini practice: write a sentence using the grammar point and share it.`;
+        }
+      }
+      // Rule: direct phrase learners often ask: "How to use 'never' or 'always'?"
+      else if(/never|always|often|usually/.test(q)){
+        body = `${title}
+
+It looks like you're asking about frequency adverbs (never, always, often). These words usually go **before the main verb** (but after "to be").
+
+**Examples:`;
+        examples.push({eng:"He is never late.", pt:"Ele nunca se atrasa."});
+        examples.push({eng:"She always studies at night.", pt:"Ela sempre estuda à noite."});
+        practice = `Mini practice: change "He is late" to use "never".`;
+      }
+      // Rule: fallback — general helpful template
+      else {
+        body = `${title}
+
+I got your question. Here's a helpful answer following our Help Desk format:
+
+1) Short, friendly explanation:
+- I'll explain simply and give examples.
+
+2) Examples with translation:
+`;
+        examples.push({eng:"He is never late.", pt:"Ele nunca se atrasa."});
+        examples.push({eng:"I’m in love.", pt:"Eu estou apaixonado."});
+        practice = `Mini practice: Try to write your own sentence asking the same thing.`;
+      }
+
+      // Build HTML response
+      let html = `<div class="response"><div style="font-weight:700;margin-bottom:8px">${body.replace(/\n/g,'<br>')}</div>`;
+
+      if(examples.length){
+        html += `<div><strong>Examples (with translation)</strong>`;
+        examples.forEach(e=>{
+          html += `<div class="example"><strong>${e.eng}</strong> — <em>${e.pt || ''}</em></div>`;
+        });
+        html += `</div>`;
+      }
+
+      if(practice){
+        html += `<div class="practice"><strong>Mini practice</strong><div style="margin-top:6px">${practice}</div></div>`;
+      }
+
+      // small footer with teacher note
+      html += `<div style="margin-top:10px;font-size:13px;color:${'#556'}">If you want a PDF or a flashcard for this answer, ask Teacher Enoque.</div></div>`;
+
+      return html;
+    }
+
+    askBtn.addEventListener('click', ()=>{
+      const q = questionEl.value.trim();
+      const name = studentNameEl.value.trim();
+      const level = levelEl.value;
+      if(!q){
+        responseArea.innerHTML = `<div class="response"><strong>Please type your question in English (or use quotes for a phrase to translate).</strong></div>`;
+        return;
+      }
+      responseArea.innerHTML = '<div style="padding:14px">Generating answer…</div>';
+      // small delay to simulate thinking
+      setTimeout(()=>{
+        responseArea.innerHTML = respondTo(q, name, level);
+      }, 250);
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      questionEl.value = '';
+      studentNameEl.value = '';
+      levelEl.value = '';
+      responseArea.innerHTML = '';
+    });
+
+    // allow pressing ctrl+enter or cmd+enter to submit
+    questionEl.addEventListener('keydown', (e)=>{
+      if((e.ctrlKey || e.metaKey) && e.key === 'Enter') askBtn.click();
+    });
+  </script>
+</body>
+</html>
